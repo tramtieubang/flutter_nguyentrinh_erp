@@ -80,6 +80,7 @@ class ProfileActionCard extends StatelessWidget {
     );
   }
 
+<<<<<<< HEAD
  void _confirmLogout(BuildContext context) {
     showDialog(
       context: context,
@@ -118,4 +119,49 @@ class ProfileActionCard extends StatelessWidget {
     );
   }
 
+=======
+  /// 🔐 Dialog xác nhận đăng xuất (ĐÓNG CHUẨN)
+  void _confirmLogout(BuildContext context) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Đăng xuất'),
+          content: const Text('Bạn có chắc chắn muốn đăng xuất không?'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext); // ✅ đóng dialog
+              },
+              child: const Text('Hủy'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.redAccent,
+              ),
+              child: const Text('Đăng xuất'),
+              onPressed: () async {
+                // 🔴 ĐÓNG DIALOG ĐÚNG CONTEXT
+                Navigator.pop(dialogContext);
+
+                // 🔥 LOGOUT (xóa local storage, token...)
+                await AuthService.logout();
+
+                if (!context.mounted) return;
+
+                // 🔁 VỀ LOGIN – KHÔNG QUAY LẠI ĐƯỢC
+                Navigator.pushNamedAndRemoveUntil(
+                  context,
+                  Routes.login,
+                  (route) => false,
+                );
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+>>>>>>> 606f364 (first commit)
 }
