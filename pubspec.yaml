@@ -1,0 +1,47 @@
+name: nguyentrinh_erp
+description: "NotifyApp"
+publish_to: 'none' # private package, không publish lên pub.dev
+
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.10.0 <4.0.0"
+
+# ================= DEPENDENCIES =================
+dependencies:
+  flutter:
+    sdk: flutter
+  animations: ^2.0.0
+
+  logger: ^2.3.0
+
+  http: ^1.2.0
+  shared_preferences: ^2.2.2
+  intl: ^0.19.0
+  cupertino_icons: ^1.0.8
+  firebase_core: ^4.3.0
+  firebase_database: ^12.1.1
+  firebase_messaging: ^16.1.0
+  provider: ^6.1.5+1
+
+# ================= DEV DEPENDENCIES =================
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.13.1
+
+# ================= FLUTTER CONFIG =================
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/icons/
+    - assets/images/
+
+# ================= LAUNCHER ICON CONFIG =================
+flutter_icons:
+  android: true
+  ios: true
+  image_path: "assets/icons/app_icon.png"
