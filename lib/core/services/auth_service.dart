@@ -2,11 +2,9 @@ import 'dart:convert';
 import '../models/user_model.dart';
 import '../network/api_client.dart';
 import '../storage/local_storage.dart';
-import '../services/profile_service.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 
 class AuthService {
-
   /// 🔐 VERIFY TOKEN
   static Future<bool> verifyToken() async {
     try {
@@ -25,15 +23,13 @@ class AuthService {
       final jsonData = jsonDecode(response.body);
       return jsonData['success'] == true;
     } catch (e) {
+      debugPrint('verifyToken error: $e');
       return false;
     }
   }
 
-  /// LOGIN
-  static Future<UserModel?> login(
-    String username,
-    String password,
-  ) async {
+  /// 🔑 LOGIN (NHANH – KHÔNG BLOCK)
+  static Future<UserModel?> login(String username, String password) async {
     try {
       final response = await ApiClient.post(
         '/auth/login',
@@ -50,59 +46,38 @@ class AuthService {
 
       final data = jsonData['data'];
 
-      // ================= TOKEN =================
-      final token = data['token'] as String?;
-      if (token == null || token.isEmpty) return null;
+      /// TOKEN
+      final token = data['token'];
+      if (token == null || token.toString().isEmpty) return null;
       await LocalStorage.saveToken(token);
 
-      // 🔔 ================= FCM TOKEN =================
-      try {
-        //final fcmToken = token;
-        final fcmToken = await FirebaseMessaging.instance.getToken();
-        if (fcmToken != null && fcmToken.isNotEmpty) {
-          await ApiClient.post(
-            '/staff/update-fcm-token',
-            body: {'fcm_token': fcmToken},
-          );
-        }
-
-      } catch (_) {
-        // Không làm crash login
-      }
-
-      // ================= USER =================
+      /// USER
       final userJson = data['user'];
       if (userJson == null) return null;
 
       final user = UserModel.fromJson(userJson);
       await LocalStorage.saveUser(user);
 
-      // ================= PROFILE =================
-      final profile = await ProfileService.getProfile();
-      if (profile != null) {
-        await LocalStorage.saveProfile(profile);
-      }
-
       return user;
     } catch (e) {
-      //print('Login error: $e');
+      debugPrint('login error: $e');
       return null;
     }
   }
 
-  /// LOGOUT
+  /// 🔓 LOGOUT
   static Future<void> logout() async {
     await LocalStorage.clearAll();
   }
 
-  /// CHECK LOGIN
+  /// 🔎 CHECK LOGIN
   static Future<bool> isLoggedIn() async {
     final token = await LocalStorage.getToken();
     return token != null && token.isNotEmpty;
   }
 
-  /// ================= CHANGE PASSWORD =================
-  /// Trả về true nếu đổi thành công, false nếu thất bại
+  /// 🔁 CHANGE PASSWORD
+  /// Trả về true nếu thành công, false nếu thất bại
   static Future<bool> changePassword({
     required String oldPassword,
     required String newPassword,
@@ -114,9 +89,9 @@ class AuthService {
 
       final response = await ApiClient.post(
         '/auth/change-password',
-        /* headers: {
-          'Authorization': 'Bearer $token',
-        }, */
+        headers: {
+          'Authorization': 'Bearer $token', // 🔹 BẮT BUỘC
+        },
         body: {
           'old_password': oldPassword,
           'new_password': newPassword,
@@ -127,13 +102,18 @@ class AuthService {
       if (response.statusCode != 200) return false;
 
       final jsonData = jsonDecode(response.body);
-      return jsonData['success'] == true;
+
+      // Nếu thành công trả true
+      if (jsonData['success'] == true) return true;
+
+      // Nếu thất bại, in message debug
+      debugPrint('Change password failed: ${jsonData['message']}');
+      return false;
     } catch (e) {
-      //print('Change password error: $e');
+      debugPrint('changePassword exception: $e');
       return false;
     }
   }
 
-
-
+  
 }

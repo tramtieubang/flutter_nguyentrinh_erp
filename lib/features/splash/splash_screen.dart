@@ -38,13 +38,11 @@ class _SplashScreenState extends State<SplashScreen> {
 
     if (isValid) {
       // ✅ token hợp lệ → MAIN
-      Navigator.of(context)
-          .pushReplacementNamed(Routes.main);
+      Navigator.of(context).pushReplacementNamed(Routes.main);
     } else {
       // ❌ token không tồn tại / sai / hết hạn
       LocalStorage.clearAll();
-      Navigator.of(context)
-          .pushReplacementNamed(Routes.login);
+      Navigator.of(context).pushReplacementNamed(Routes.login);
     }
   }
 

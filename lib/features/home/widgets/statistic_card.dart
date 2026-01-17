@@ -1,103 +1,142 @@
-// lib/core/ui/statistic_card.dart
 import 'package:flutter/material.dart';
 import '../../../core/models/work_status_model.dart';
+import '../../../core/utils/color_helper.dart';
 
 class StatisticCard extends StatelessWidget {
   final List<WorkStatus> statuses;
+  final Function(int?) onTapStatus;
 
-  const StatisticCard({super.key, required this.statuses});
+  const StatisticCard({
+    super.key,
+    required this.statuses,
+    required this.onTapStatus,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final double cardWidth = 104; // width cố định mỗi card
-    final double cardHeight = 180; // chiều cao cố định
+    const double cardWidth = 104;
+    const double cardHeight = 180;
 
     return SizedBox(
       height: cardHeight,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 0),
         itemCount: statuses.length,
         itemBuilder: (context, index) {
           final status = statuses[index];
-          final color = Color(int.parse('0xff${status.color.substring(1)}'));
 
-          // Icon theo trạng thái
-          IconData iconData;
-          switch (status.name) {
-            case 'Hoàn thành':
-              iconData = Icons.check_circle_outline;
-              break;
-            case 'Chưa hoàn thành':
-              iconData = Icons.work_outline;
-              break;
-            case 'Trễ hạn':
-              iconData = Icons.notifications_none;
-              break;
-            case 'Đang thực hiện':
-              iconData = Icons.play_arrow;
-              break;
-            case 'Tạm dừng':
-              iconData = Icons.pause_circle_outline;
-              break;
-            case 'Bị hủy':
-              iconData = Icons.cancel_outlined;
-              break;
-            default:
-              iconData = Icons.work_outline;
-          }
+          /// 🎨 MÀU STATUS TỪ DB (#rrggbb)
+          final Color statusColor =
+              ColorHelper.hexToColor(status.color);
 
-          return Container(
-            width: cardWidth,
-            margin: const EdgeInsets.only(right: 12),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              gradient: LinearGradient(
-                colors: [color.withAlpha((0.7 * 255).round()), color.withAlpha((0.4 * 255).round())],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: color.withAlpha((0.3 * 255).round()),
-                  blurRadius: 4,
-                  offset: const Offset(0, 3),
+          /// 🔹 ICON THEO STATUS
+          final IconData iconData =
+              _getIconByStatusName(status.name);
+
+          return InkWell(
+            borderRadius: BorderRadius.circular(14),
+            splashColor: Colors.white24,
+            onTap: () => onTapStatus(status.id),
+
+            child: Container(
+              width: cardWidth,
+              margin: const EdgeInsets.only(right: 12),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+
+                /// 🌈 GRADIENT THEO STATUS
+                gradient: LinearGradient(
+                  colors: [
+                    statusColor.withAlpha((0.95 * 255).round()),
+                    statusColor.withAlpha((0.75 * 255).round()),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
-              ],
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  decoration: const BoxDecoration(
-                    color: Colors.white24,
-                    shape: BoxShape.circle,
+
+                boxShadow: [
+                  BoxShadow(
+                    color: statusColor.withAlpha((0.35 * 255).round()),
+                    blurRadius: 8,
+                    offset: const Offset(0, 4),
                   ),
-                  padding: const EdgeInsets.all(8),
-                  child: Icon(iconData, color: Colors.white, size: 20),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '${status.count}',
-                  style: const TextStyle(
-                      fontSize: 18,
+                ],
+              ),
+
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  /// 🔥 ICON – MÀU THEO STATUS
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withAlpha((0.25 * 255).round()),
+                      border: Border.all(
+                        color: Colors.white.withAlpha((0.6 * 255).round()),
+                        width: 1,
+                      ),
+                    ),
+                    child: Icon(
+                      iconData,
+                      //color: statusColor, // ✅ ICON ĐỔI MÀU THEO STATUS
+                      color: Colors.white, // ✅ icon màu trắng
+                      size: 24,
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  /// 🔢 SỐ LƯỢNG
+                  Text(
+                    status.count.toString(),
+                    style: const TextStyle(
+                      fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  status.name,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
-                ),
-              ],
+                      color: Colors.white,
+                    ),
+                  ),
+
+                  const SizedBox(height: 6),
+
+                  /// 🏷 TÊN TRẠNG THÁI
+                  Text(
+                    status.name,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
             ),
           );
         },
       ),
     );
+  }
+
+  /// 🔹 MAP ICON THEO TRẠNG THÁI
+  IconData _getIconByStatusName(String name) {
+    switch (name) {
+      case 'Hoàn thành':
+        return Icons.check_circle_outline;
+      case 'Chưa hoàn thành':
+        return Icons.assignment_late_outlined;
+      case 'Đang thực hiện':
+        return Icons.autorenew;
+      case 'Trễ hạn':
+        return Icons.warning_amber_rounded;
+      case 'Tạm dừng':
+        return Icons.pause_circle_outline;
+      case 'Bị hủy':
+        return Icons.cancel_outlined;
+      default:
+        return Icons.work_outline;
+    }
   }
 }

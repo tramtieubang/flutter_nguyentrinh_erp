@@ -5,16 +5,19 @@ import '../models/work_status_model.dart';
 
 class WorkAssignmentService {
   
-  static Future<List<WorkAssignmentModel>> getWorks() async {
-    final response = await ApiClient.get('/work-assignment/works');
+  static Future<List<WorkAssignmentModel>> getWorks({int? status}) async {
+    String url = '/work-assignment/works';
 
-    //print('STATUS: ${response.statusCode}');
-    //print('BODY: ${response.body}');
+    // 🔥 thêm query string nếu có status
+    if (status != null) {
+      url += '?status=$status';
+    }
+
+    final response = await ApiClient.get(url);
 
     if (response.statusCode != 200) return [];
 
     final jsonData = jsonDecode(response.body);
-
     if (jsonData['success'] != true) return [];
 
     final List list = jsonData['data'];

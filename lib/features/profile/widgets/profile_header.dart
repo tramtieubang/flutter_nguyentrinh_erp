@@ -8,29 +8,46 @@ class ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final avatarUrl = profile?.avatar;
+
+    /// 🔑 thêm query để phá cache ảnh
+    final avatarWithCacheBust = (avatarUrl != null && avatarUrl.isNotEmpty)
+        ? '$avatarUrl?v=${DateTime.now().millisecondsSinceEpoch}'
+        : null;
+
     return Column(
       children: [
         Container(
           width: 96,
           height: 96,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: LinearGradient(
+            gradient: const LinearGradient(
               colors: [Color(0xFF203A43), Color(0xFF2C5364)],
             ),
+            image: avatarWithCacheBust != null
+                ? DecorationImage(
+                    image: NetworkImage(avatarWithCacheBust),
+                    fit: BoxFit.cover,
+                  )
+                : null,
           ),
-          child: const Icon(Icons.person, size: 50, color: Colors.white),
+          child: avatarWithCacheBust == null
+              ? const Icon(
+                  Icons.person,
+                  size: 50,
+                  color: Colors.white,
+                )
+              : null,
         ),
-        const SizedBox(height: 0),
+        const SizedBox(height: 8),
         Text(
           profile?.name ?? '',
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          style: const TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
         ),
-       /*  const SizedBox(height: 0),
-        Text(
-          profile?.department ?? '',
-          style: const TextStyle(fontSize: 12, color: Colors.grey),
-        ), */
         const SizedBox(height: 14),
       ],
     );

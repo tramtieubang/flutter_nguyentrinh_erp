@@ -5,6 +5,7 @@ class FeatureItem extends StatelessWidget {
   final Widget? customIcon;
   final String label;
   final Color iconColor;
+  final VoidCallback? onTap; // 👈 THÊM DÒNG NÀY
 
   const FeatureItem({
     super.key,
@@ -12,18 +13,17 @@ class FeatureItem extends StatelessWidget {
     this.customIcon,
     required this.label,
     required this.iconColor,
+    this.onTap, // 👈 THÊM DÒNG NÀY
   });
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       borderRadius: BorderRadius.circular(16),
-      onTap: () {
-        // xử lý click nếu cần
-      },
+      onTap: onTap, // 👈 DÙNG CALLBACK
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white.withAlpha((0.05 * 255).round()), // nền trong suốt
+          color: Colors.white.withAlpha((0.05 * 255).round()),
           borderRadius: BorderRadius.circular(16),
         ),
         padding: const EdgeInsets.all(16),

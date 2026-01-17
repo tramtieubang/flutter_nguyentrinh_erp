@@ -16,8 +16,6 @@ class _ProfileScreenState extends State<ProfileScreen>
     with AutomaticKeepAliveClientMixin {
 
   bool _loading = true;
-  bool _loaded = false;
-
   ProfileModel? _profile;
 
   @override
@@ -26,20 +24,15 @@ class _ProfileScreenState extends State<ProfileScreen>
   @override
   void initState() {
     super.initState();
-
-    // 🔥 Load sau khi widget render lần đầu
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_loaded) {
-        _loaded = true;
-        _loadProfile();
-      }
-    });
+    _loadProfile();
   }
 
+  /// 📌 Load profile lần đầu
   Future<void> _loadProfile() async {
+    setState(() => _loading = true);
+
     try {
       final profile = await ProfileService.getProfile();
-
       if (!mounted) return;
 
       setState(() {
@@ -50,6 +43,18 @@ class _ProfileScreenState extends State<ProfileScreen>
       if (!mounted) return;
       setState(() => _loading = false);
     }
+  }
+
+  /// 🔄 GỌI SAU KHI UPDATE PROFILE
+  Future<void> _refreshProfile() async {
+    try {
+      final profile = await ProfileService.getProfile();
+      if (!mounted) return;
+
+      setState(() {
+        _profile = profile;
+      });
+    } catch (_) {}
   }
 
   @override
@@ -69,7 +74,11 @@ class _ProfileScreenState extends State<ProfileScreen>
                     const SizedBox(height: 10),
                     ProfileInfoCard(profile: _profile),
                     const SizedBox(height: 24),
-                    const ProfileActionCard(),
+
+                    /// 🔥 TRUYỀN CALLBACK XUỐNG
+                    ProfileActionCard(
+                      onProfileUpdated: _refreshProfile,
+                    ),
                   ],
                 ),
               ),

@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+
 import '../home/home_screen.dart';
 import '../notification/notification_screen.dart';
 import '../work/work_screen.dart';
 import '../profile/profile_screen.dart';
+
+import '../../core/events/notification_event.dart'; // 🔥 THÊM
 import 'widgets/main_app_bar.dart';
 import 'widgets/main_bottom_nav.dart';
 
@@ -16,13 +19,29 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _currentIndex = 0;
 
-  // giữ trạng thái từng tab
-  final List<Widget> _screens = [
-    const HomeScreen(key: PageStorageKey('home')),
-    const NotificationScreen(key: PageStorageKey('notification')),
-    const WorkScreen(key: PageStorageKey('work')),
-    const ProfileScreen(key: PageStorageKey('profile')),
-  ];
+  /// 🔥 status nhận từ Home (badge / statistic)
+  int? _workStatusId;
+
+  /// 👉 Đổi tab (dùng chung cho Home + BottomNav)
+  void _changeTab(int index, {int? statusId}) {
+    setState(() {
+      _currentIndex = index;
+
+      // ✅ Chỉ giữ status khi vào tab Công việc
+      if (index == 2) {
+        _workStatusId = statusId;
+      } else {
+        _workStatusId = null;
+      }
+    });
+
+    /// 🔔 Nếu vào tab THÔNG BÁO → reload
+    if (index == 1) {
+      NotificationEvent.notify();
+    }
+  }
+
+  
 
   final List<String> _titles = const [
     'TRANG CHỦ',
@@ -34,46 +53,59 @@ class _MainScreenState extends State<MainScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // ===== APP BAR =====
+      appBar: MainAppBar(
+        title: _titles[_currentIndex],
+      ),
+
       // ===== BODY =====
       body: Container(
         width: double.infinity,
         height: double.infinity,
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color.fromARGB(255, 5, 26, 35), Color.fromARGB(255, 15, 38, 46)],
+            colors: [
+              Color.fromARGB(255, 5, 26, 35),
+              Color.fromARGB(255, 15, 38, 46),
+            ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
         ),
         child: SafeArea(
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
-            transitionBuilder: (child, animation) {
-              // scale + fade
-              return FadeTransition(
-                opacity: animation,
-                child: ScaleTransition(
-                  scale: Tween<double>(begin: 0.9, end: 1.0).animate(animation),
-                  child: child,
-                ),
-              );
-            },
-            child: _screens[_currentIndex],
+          child: IndexedStack(
+            index: _currentIndex,
+            children: [
+              /// 🏠 HOME
+              HomeScreen(
+                key: const PageStorageKey('home'),
+                onChangeTab: _changeTab,
+              ),
+
+              /// 🔔 NOTIFICATION
+              const NotificationScreen(
+                key: PageStorageKey('notification'),
+              ),
+
+              /// 🧾 WORK
+              WorkScreen(
+                key: const PageStorageKey('work'),
+                status: _workStatusId,
+              ),
+
+              /// 👤 PROFILE
+              const ProfileScreen(
+                key: PageStorageKey('profile'),
+              ),
+            ],
           ),
         ),
       ),
 
-      // ===== APP BAR =====
-      appBar: MainAppBar(title: _titles[_currentIndex]),
-
       // ===== BOTTOM NAV =====
       bottomNavigationBar: MainBottomNav(
         currentIndex: _currentIndex,
-        onTap: (index) {
-          if (_currentIndex != index) {
-            setState(() => _currentIndex = index);
-          }
-        },
+        onTap: (index) => _changeTab(index),
       ),
     );
   }

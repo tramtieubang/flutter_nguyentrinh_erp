@@ -4,7 +4,7 @@ import '../models/notification_model.dart';
 import '../network/api_client.dart';
 
 class NotificationService {
-  NotificationService._(); // không cho new
+  NotificationService._(); // ❌ không cho new
 
   /// ===============================
   /// 🔹 Parse JSON an toàn
@@ -12,8 +12,13 @@ class NotificationService {
   static Map<String, dynamic>? _safeJson(String body) {
     try {
       final decoded = jsonDecode(body);
-      return decoded is Map<String, dynamic> ? decoded : null;
-    } catch (_) {
+
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
+
+      return null;
+    } catch (e) {
       return null;
     }
   }
@@ -29,16 +34,18 @@ class NotificationService {
       if (res.statusCode != 200) return [];
 
       final json = _safeJson(res.body);
-      if (json == null || json['success'] != true) return [];
+      if (json == null) return [];
+
+      if (json['success'] != true) return [];
 
       final data = json['data'];
       if (data is! List) return [];
 
       return data
           .whereType<Map<String, dynamic>>()
-          .map((e) => NotificationModel.fromJson(e))
+          .map(NotificationModel.fromJson)
           .toList();
-    } catch (_) {
+    } catch (e) {
       return [];
     }
   }
@@ -54,8 +61,10 @@ class NotificationService {
       if (res.statusCode != 200) return false;
 
       final json = _safeJson(res.body);
-      return json?['success'] == true;
-    } catch (_) {
+      if (json == null) return false;
+
+      return json['success'] == true;
+    } catch (e) {
       return false;
     }
   }
@@ -71,8 +80,10 @@ class NotificationService {
       if (res.statusCode != 200) return false;
 
       final json = _safeJson(res.body);
-      return json?['success'] == true;
-    } catch (_) {
+      if (json == null) return false;
+
+      return json['success'] == true;
+    } catch (e) {
       return false;
     }
   }
@@ -88,7 +99,9 @@ class NotificationService {
       if (res.statusCode != 200) return 0;
 
       final json = _safeJson(res.body);
-      if (json == null || json['success'] != true) return 0;
+      if (json == null) return 0;
+
+      if (json['success'] != true) return 0;
 
       final data = json['data'];
 
@@ -96,7 +109,7 @@ class NotificationService {
       if (data is String) return int.tryParse(data) ?? 0;
 
       return 0;
-    } catch (_) {
+    } catch (e) {
       return 0;
     }
   }

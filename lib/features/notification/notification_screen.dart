@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../../core/models/notification_model.dart';
 import '../../core/services/notification_service.dart';
+import '../../core/events/notification_event.dart';
 import 'notification_detail_screen.dart';
 
 class NotificationScreen extends StatefulWidget {
@@ -12,11 +14,28 @@ class NotificationScreen extends StatefulWidget {
 
 class _NotificationScreenState extends State<NotificationScreen> {
   bool _loading = true;
-  List<NotificationModel> notifications = [];
+  List<NotificationModel> _notifications = [];
 
   @override
   void initState() {
     super.initState();
+
+    _loadNotifications();
+
+    /// 👂 Lắng nghe khi có thông báo mới (FCM / badge)
+    NotificationEvent.refresh.addListener(_handleRefresh);
+  }
+
+  @override
+  void dispose() {
+    NotificationEvent.refresh.removeListener(_handleRefresh);
+    super.dispose();
+  }
+
+  /// ===============================
+  /// EVENT REFRESH
+  /// ===============================
+  void _handleRefresh() {
     _loadNotifications();
   }
 
@@ -24,13 +43,24 @@ class _NotificationScreenState extends State<NotificationScreen> {
   /// LOAD DANH SÁCH THÔNG BÁO
   /// ===============================
   Future<void> _loadNotifications() async {
-    final data = await NotificationService.fetchNotifications();
     if (!mounted) return;
 
     setState(() {
-      notifications = data;
-      _loading = false;
+      _loading = true;
     });
+
+    try {
+      final data = await NotificationService.fetchNotifications();
+      if (!mounted) return;
+
+      setState(() {
+        _notifications = data;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+    }
   }
 
   /// ===============================
@@ -40,7 +70,12 @@ class _NotificationScreenState extends State<NotificationScreen> {
     if (!item.isRead) {
       final ok = await NotificationService.markAsRead(item.id);
       if (ok && mounted) {
-        setState(() => item.isRead = true);
+        setState(() {
+          item.isRead = true;
+        });
+
+        /// 🔥 cập nhật badge
+        NotificationEvent.notify();
       }
     }
 
@@ -62,9 +97,16 @@ class _NotificationScreenState extends State<NotificationScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
+        width: double.infinity,
+        height: double.infinity,
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color.fromARGB(255, 5, 26, 35), Color.fromARGB(255, 15, 38, 46)],
+            colors: [
+              Color.fromARGB(255, 5, 26, 35),
+              Color.fromARGB(255, 15, 38, 46),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
         ),
         child: SafeArea(
@@ -76,7 +118,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                       color: Colors.orangeAccent,
                     ),
                   )
-                : _notificationList(),
+                : _buildNotificationList(),
           ),
         ),
       ),
@@ -86,21 +128,25 @@ class _NotificationScreenState extends State<NotificationScreen> {
   /// ===============================
   /// UI DANH SÁCH THÔNG BÁO
   /// ===============================
-  Widget _notificationList() {
-    if (notifications.isEmpty) {
+  Widget _buildNotificationList() {
+    if (_notifications.isEmpty) {
       return const Center(
         child: Text(
           'Không có thông báo',
-          style: TextStyle(color: Colors.white70),
+          style: TextStyle(
+            color: Colors.white70,
+            fontSize: 14,
+          ),
         ),
       );
     }
 
     return ListView.separated(
-      itemCount: notifications.length,
+      physics: const BouncingScrollPhysics(),
+      itemCount: _notifications.length,
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
-        final item = notifications[index];
+        final item = _notifications[index];
         final isUnread = !item.isRead;
 
         return GestureDetector(
@@ -110,14 +156,15 @@ class _NotificationScreenState extends State<NotificationScreen> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: isUnread
-                  ? Colors.orange.withAlpha(35) // 🔥 CHƯA ĐỌC
-                  : Colors.white.withAlpha(15), // ✅ ĐÃ ĐỌC
+                  ? Colors.orange.withAlpha(35)
+                  : Colors.white.withAlpha(15),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: isUnread ? Colors.orangeAccent : Colors.white24,
               ),
             ),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
                   Icons.notifications,
@@ -130,14 +177,17 @@ class _NotificationScreenState extends State<NotificationScreen> {
                     children: [
                       Text(
                         item.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 15,
-                          fontWeight:
-                              isUnread ? FontWeight.bold : FontWeight.normal,
+                          fontWeight: isUnread
+                              ? FontWeight.bold
+                              : FontWeight.normal,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 6),
                       Text(
                         item.createdAt,
                         style: const TextStyle(
@@ -149,10 +199,13 @@ class _NotificationScreenState extends State<NotificationScreen> {
                   ),
                 ),
                 if (isUnread)
-                  const Icon(
-                    Icons.circle,
-                    color: Colors.orangeAccent,
-                    size: 10,
+                  const Padding(
+                    padding: EdgeInsets.only(top: 6),
+                    child: Icon(
+                      Icons.circle,
+                      color: Colors.orangeAccent,
+                      size: 10,
+                    ),
                   ),
               ],
             ),

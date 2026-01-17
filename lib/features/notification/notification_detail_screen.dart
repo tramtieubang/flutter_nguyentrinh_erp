@@ -18,11 +18,12 @@ class NotificationDetailScreen extends StatelessWidget {
       backgroundColor: const Color(0xFF203A43),
       appBar: AppBar(
         backgroundColor: const Color(0xFF203A43),
+        elevation: 0,
         title: const Text('Chi tiết thông báo'),
         centerTitle: true,
       ),
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView( // 🔥 CHỐNG TRÀN NỘI DUNG
           padding: const EdgeInsets.all(16),
           child: Container(
             padding: const EdgeInsets.all(20),
@@ -37,15 +38,18 @@ class NotificationDetailScreen extends StatelessWidget {
                 Text(
                   title,
                   style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 20),
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 20,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   time,
                   style: const TextStyle(color: Colors.white70),
                 ),
+                const SizedBox(height: 12),
+                const Divider(color: Colors.white24),
                 const SizedBox(height: 12),
                 Text(
                   content,

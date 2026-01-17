@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
 import '../../../config/routes.dart';
 import '../change_password/change_password_screen.dart';
+import '../edit_profile/edit_profile_screen.dart';
 import '../../../core/services/auth_service.dart';
 
 class ProfileActionCard extends StatelessWidget {
-  const ProfileActionCard({super.key});
+  final VoidCallback onProfileUpdated; // ✅ THÊM
+
+  const ProfileActionCard({
+    super.key,
+    required this.onProfileUpdated,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(top: 0),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -35,7 +40,28 @@ class ProfileActionCard extends StatelessWidget {
               );
             },
           ),
+
+          /// 🔥 UPDATE PROFILE
+          _actionItem(
+            icon: Icons.person_outline,
+            title: 'Cập nhật thông tin',
+            onTap: () async {
+              final result = await Navigator.push<bool>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const UpdateProfileScreen(),
+                ),
+              );
+
+              /// ✅ NẾU UPDATE THÀNH CÔNG → RELOAD PROFILE
+              if (result == true) {
+                onProfileUpdated();
+              }
+            },
+          ),
+
           const Divider(height: 1),
+
           _actionItem(
             icon: Icons.logout,
             title: 'Đăng xuất',
@@ -80,47 +106,7 @@ class ProfileActionCard extends StatelessWidget {
     );
   }
 
-<<<<<<< HEAD
- void _confirmLogout(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Đăng xuất'),
-        content: const Text('Bạn có chắc chắn muốn đăng xuất không?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Hủy'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.redAccent,
-            ),
-            child: const Text('Đăng xuất'),
-            onPressed: () async {
-              // 🔴 Đóng dialog
-              Navigator.pop(context);
-
-              // 🔥 XÓA TOÀN BỘ LOCAL STORAGE
-              AuthService.logout();
-
-              // 🔁 VỀ LOGIN – KHÔNG QUAY LẠI ĐƯỢC
-              if (!context.mounted) return;
-
-              Navigator.pushNamedAndRemoveUntil(
-                context,
-                Routes.login,
-                (route) => false,
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-=======
-  /// 🔐 Dialog xác nhận đăng xuất (ĐÓNG CHUẨN)
+  /// 🔐 Dialog xác nhận đăng xuất
   void _confirmLogout(BuildContext context) {
     showDialog(
       context: context,
@@ -131,9 +117,7 @@ class ProfileActionCard extends StatelessWidget {
           content: const Text('Bạn có chắc chắn muốn đăng xuất không?'),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext); // ✅ đóng dialog
-              },
+              onPressed: () => Navigator.pop(dialogContext),
               child: const Text('Hủy'),
             ),
             ElevatedButton(
@@ -142,15 +126,11 @@ class ProfileActionCard extends StatelessWidget {
               ),
               child: const Text('Đăng xuất'),
               onPressed: () async {
-                // 🔴 ĐÓNG DIALOG ĐÚNG CONTEXT
                 Navigator.pop(dialogContext);
-
-                // 🔥 LOGOUT (xóa local storage, token...)
                 await AuthService.logout();
 
                 if (!context.mounted) return;
 
-                // 🔁 VỀ LOGIN – KHÔNG QUAY LẠI ĐƯỢC
                 Navigator.pushNamedAndRemoveUntil(
                   context,
                   Routes.login,
@@ -163,5 +143,4 @@ class ProfileActionCard extends StatelessWidget {
       },
     );
   }
->>>>>>> 606f364 (first commit)
 }
